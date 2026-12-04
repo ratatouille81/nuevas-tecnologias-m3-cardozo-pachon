@@ -6,9 +6,9 @@ Proyecto integrador de la asignatura Nuevas Tecnologías de Desarrollo, módulo 
 
 ## Despliegue en producción
 
-- Aplicación web (Vercel): PENDIENTE_URL_VERCEL
-- API (Render): PENDIENTE_URL_RENDER
-- Documentación interactiva de la API: PENDIENTE_URL_RENDER/docs
+- Aplicación web (Vercel): https://mi-cita-m3.vercel.app
+- API (Render): https://mi-cita-api.onrender.com
+- Documentación interactiva de la API: https://mi-cita-api.onrender.com/docs
 
 La API está en el plan gratuito de Render, que apaga el servicio tras unos 15 minutos sin uso. La primera petición después de una pausa puede tardar cerca de un minuto mientras el servicio despierta; la interfaz lo avisa con un mensaje bajo el indicador de carga. Además, la base de datos del plan gratuito se reinicia con cada despliegue: al arrancar, el servicio vuelve a crear los médicos de ejemplo.
 
