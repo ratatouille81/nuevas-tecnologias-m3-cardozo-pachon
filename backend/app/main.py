@@ -1,7 +1,9 @@
 """Punto de entrada de la API de Mi Cita."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import configuracion
 from app.errors import registrar_manejadores
 from app.routers import auth, citas, medicos
 
@@ -13,6 +15,15 @@ app = FastAPI(
         "inicia sesión en /auth/login, copia el access_token y pégalo en el botón Authorize."
     ),
     version="1.0.0",
+)
+
+# CORS: el frontend vive en otro dominio (Vercel) y el navegador bloquea sus
+# peticiones si la API no declara que ese origen está permitido.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=configuracion.lista_cors,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 registrar_manejadores(app)

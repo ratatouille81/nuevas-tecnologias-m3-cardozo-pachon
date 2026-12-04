@@ -19,5 +19,13 @@ class Configuracion(BaseSettings):
     admin_correo: str = "admin@example.com"
     admin_clave: str | None = None
 
+    # Direcciones web (orígenes) a las que el navegador les permite llamar a la API.
+    # Varias se separan con coma. Por defecto, el frontend en desarrollo con Vite.
+    cors_origenes: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def lista_cors(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origenes.split(",") if o.strip()]
+
 
 configuracion = Configuracion()
