@@ -1,5 +1,7 @@
 # Mi Cita: API backend
 
+> Esta API viene del módulo 2 y en este repositorio vive en la carpeta `backend/`. Las instrucciones de instalación de la raíz del repositorio (README principal) son las vigentes para el módulo 3.
+
 Servicio backend para agendar citas médicas. Un paciente se registra, inicia sesión, consulta los médicos disponibles y agenda, reprograma o cancela sus citas. Un administrador gestiona los médicos y ve todas las citas.
 
 Proyecto académico de la asignatura Nuevas Tecnologías de Desarrollo, módulo 2 (Fundación Universitaria Konrad Lorenz, Tecnología en Desarrollo de Software). Continúa el caso Mi Cita del módulo 1, donde se diseñó la arquitectura del sistema. Mi Cita no corresponde a ninguna EPS real y todos los datos son inventados.
