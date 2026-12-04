@@ -1,0 +1,25 @@
+# Entorno virtual y cachés de Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Variables de entorno con secretos: nunca se suben
+.env
+
+# Bases de datos locales
+*.db
+*.sqlite3
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node y frontend
+node_modules/
+dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/.env.local
