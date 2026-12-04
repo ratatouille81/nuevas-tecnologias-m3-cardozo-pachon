@@ -1,0 +1,24 @@
+# Blueprint de Render: describe cómo publicar la API de Mi Cita.
+# Render lee este archivo del repositorio y crea el servicio con estos datos.
+services:
+  - type: web
+    name: mi-cita-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Al arrancar: crea o actualiza las tablas, carga los datos de ejemplo
+    # (si faltan) y enciende el servidor en el puerto que asigna Render.
+    startCommand: alembic upgrade head && python -m scripts.datos_iniciales && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      # Render genera valores aleatorios: los secretos no quedan en el código.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_CLAVE
+        generateValue: true
+      # Dirección del frontend en Vercel; se completa en el panel de Render.
+      - key: CORS_ORIGENES
+        sync: false
