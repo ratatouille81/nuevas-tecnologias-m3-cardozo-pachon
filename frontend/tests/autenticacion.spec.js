@@ -2,7 +2,7 @@
 // Cada prueba usa el navegador como una persona y, además, revisa la
 // respuesta HTTP real que devolvió la API (código y estructura de datos).
 import { expect, test } from '@playwright/test';
-import { API, CLAVE, correoUnico, crearPacientePorApi } from './ayudas';
+import { API, CLAVE, correoUnico, crearPacientePorApi, ingresarPorInterfaz } from './ayudas';
 
 test('1. registro exitoso: la API responde 201 y la persona entra a sus citas', async ({ page }) => {
   const correo = correoUnico('registro');
@@ -91,4 +91,61 @@ test('4. ruta protegida: sin sesión redirige al ingreso, la API responde 401 y 
   expect(sesion.refreshToken).toBeNull();
   await page.goto('/citas');
   await expect(page).toHaveURL(/\/ingresar$/);
+});
+
+test('10. token vencido: ante un 401 el cliente renueva el token una vez y repite la petición', async ({ page, request }) => {
+  const cuenta = await crearPacientePorApi(request, 'renovacion');
+  await ingresarPorInterfaz(page, cuenta);
+  await expect(page).toHaveURL(/\/citas$/);
+  await page.waitForLoadState('networkidle'); // termina la carga inicial con el token válido
+
+  // Se reemplaza el token de acceso guardado por uno que la API rechaza,
+  // como pasaría cuando el token vence. El token de renovación sigue vigente.
+  const tokenViejo = 'token.vencido.invalido';
+  await page.evaluate((t) => {
+    const guardado = JSON.parse(localStorage.getItem('mi-cita-sesion'));
+    guardado.state.accessToken = t;
+    localStorage.setItem('mi-cita-sesion', JSON.stringify(guardado));
+  }, tokenViejo);
+
+  // Se registran en orden las respuestas de /citas y /auth/renovar.
+  const respuestas = [];
+  page.on('response', (r) => {
+    const { origin, pathname: ruta } = new URL(r.url());
+    const esApi = origin === API && r.request().method() !== 'OPTIONS';
+    if (esApi && (ruta === '/citas' || ruta === '/auth/renovar')) {
+      respuestas.push({ ruta, codigo: r.status(), auth: r.request().headers().authorization });
+    }
+  });
+  const renovar = page.waitForResponse((r) => r.url().endsWith('/auth/renovar'));
+  await page.reload();
+
+  const rRenovar = await renovar;
+  expect(rRenovar.status()).toBe(200);
+  expect((await rRenovar.json()).access_token).toMatch(/^[\w-]+\.[\w-]+\.[\w-]+$/); // forma de un JWT
+
+  // La pantalla carga sin pedir otra vez la contraseña.
+  await expect(page.getByRole('heading', { name: 'Mis citas' })).toBeVisible();
+  await expect(page).toHaveURL(/\/citas$/);
+
+  // En desarrollo, React monta la pantalla dos veces (modo estricto), así que
+  // /citas puede salir dos veces. Lo que importa es la secuencia de cada una:
+  // 401 con el token viejo, renovación 200 y repetición 200 con el token nuevo.
+  await expect.poll(() => respuestas.filter((x) => x.codigo === 200 && x.ruta === '/citas').length).toBeGreaterThanOrEqual(1);
+  const conTokenViejo = respuestas.filter((x) => x.auth === `Bearer ${tokenViejo}`);
+  const renovaciones = respuestas.filter((x) => x.ruta === '/auth/renovar');
+  const repetidas = respuestas.filter((x) => x.ruta === '/citas' && x.auth !== `Bearer ${tokenViejo}`);
+  expect(conTokenViejo.length).toBeGreaterThanOrEqual(1);
+  expect(conTokenViejo.every((x) => x.ruta === '/citas' && x.codigo === 401)).toBe(true);
+  expect(renovaciones.length).toBeGreaterThanOrEqual(1);
+  expect(renovaciones.length).toBeLessThanOrEqual(conTokenViejo.length); // una sola vez por petición rechazada
+  expect(renovaciones.every((x) => x.codigo === 200)).toBe(true);
+  expect(repetidas.length).toBe(conTokenViejo.length);
+  expect(repetidas.every((x) => x.codigo === 200)).toBe(true);
+  expect(respuestas.indexOf(renovaciones[0])).toBeGreaterThan(respuestas.indexOf(conTokenViejo[0]));
+
+  // El token nuevo quedó guardado en el estado global y ya no es el viejo.
+  const sesion = await page.evaluate(() => JSON.parse(localStorage.getItem('mi-cita-sesion')).state);
+  expect(sesion.accessToken).not.toBe(tokenViejo);
+  expect(repetidas.at(-1).auth).toBe(`Bearer ${sesion.accessToken}`);
 });
