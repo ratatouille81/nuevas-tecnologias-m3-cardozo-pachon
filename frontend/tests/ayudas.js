@@ -51,10 +51,21 @@ export async function elegirFecha(page, fechaIso) {
   const [a, m, d] = fechaIso.split('-').map(Number);
   const etiqueta = `${d} ${MESES[m - 1]} ${a}`;
   await page.getByLabel('Fecha').click();
-  for (let i = 0; i < 3 && !(await page.getByRole('button', { name: etiqueta, exact: true }).isVisible()); i++) {
-    await page.locator('[data-direction="next"]').first().click();
+  // Se espera a que el calendario termine de abrirse antes de buscar el día.
+  // Antes se miraba solo si el día ya estaba visible: en un equipo lento el
+  // calendario aún no aparecía, la prueba avanzaba de mes sin necesidad y
+  // terminaba buscando el día en un mes equivocado.
+  await page.locator('[data-direction="next"]').first().waitFor();
+  const dia = page.getByRole('button', { name: etiqueta, exact: true });
+  for (let i = 0; i < 3; i++) {
+    try {
+      await dia.waitFor({ state: 'visible', timeout: 2_000 });
+      break;
+    } catch {
+      await page.locator('[data-direction="next"]').first().click(); // el día está en el mes siguiente
+    }
   }
-  await page.getByRole('button', { name: etiqueta, exact: true }).click();
+  await dia.click();
 }
 
 export async function elegirHora(page, hora) {
