@@ -113,15 +113,20 @@ Requiere haber creado antes el entorno `backend/.venv` del paso 1 (no hace falta
 | 7 | Horario ocupado | 409 por choque de horario y el motivo en el formulario |
 | 8 | Cancelar una cita | `PATCH /citas/{id}` con `{"estado": "cancelada"}` responde 200 y la cita sale de las programadas |
 | 9 | Error del servidor | Con un 500 simulado, la interfaz muestra la carga, luego el error con "Reintentar", y se recupera |
+| 10 | Token vencido | Ante un 401, el cliente llama una vez a `POST /auth/renovar` (200), repite la petición con el token nuevo (200) y la persona sigue en su página sin volver a escribir la contraseña |
 
 Las pruebas de la API del módulo 2 (pytest) siguen disponibles en `backend/`: `python -m pytest`.
+
+### Revisión automática en GitHub
+
+El archivo `.github/workflows/pruebas.yml` le pide a GitHub Actions que, cada vez que se sube un cambio, encienda una máquina limpia y corra todo: las pruebas de la API con pytest, la compilación de producción del frontend y las pruebas de integración con Playwright. El resultado aparece junto a cada commit en la pestaña Actions del repositorio; si una prueba falla, el commit queda marcado en rojo y el informe de Playwright queda disponible para descargar.
 
 ## Decisiones técnicas
 
 - React con Vite y no Next.js. Mi Cita es una aplicación privada detrás de un inicio de sesión: no necesita posicionamiento en buscadores ni renderizado en el servidor, que es la principal ventaja de Next.js. Una aplicación de página única (SPA) renderizada en el cliente es más simple de construir, probar y desplegar como sitio estático.
 - Zustand para el estado global. La sesión la necesitan componentes sin relación directa (barra superior, rutas protegidas, cliente HTTP). Zustand lo resuelve con un solo archivo y sin el código repetitivo de Redux; su middleware `persist` guarda la sesión para que sobreviva a una recarga.
 - Hooks propios en lugar de una librería de datos. `useFetch` (lecturas) y `useAccion` (escrituras) exponen de forma explícita `cargando`, `error` y `datos`, que es justo lo que el proyecto debía demostrar. React Query habría resuelto lo mismo con caché, pero ocultaría ese manejo.
-- Un solo cliente Axios. El interceptor de petición pone el token; el de respuesta, ante un 401, renueva el token una vez con `/auth/renovar` y, si no puede, cierra la sesión.
+- Un solo cliente Axios. El interceptor de petición pone el token; el de respuesta, ante un 401, renueva el token una vez con `/auth/renovar` y, si no puede, cierra la sesión. La prueba 10 comprueba esa renovación.
 - Pruebas de extremo a extremo con Playwright y no simuladas con msw. Prueban el sistema completo (navegador, React, API y base de datos) y leen las respuestas HTTP reales. Solo la prueba 9 simula una respuesta, porque un error 500 real no se puede provocar a voluntad.
 - Vercel y Render en planes gratuitos. Se conectan al repositorio y publican solos cada cambio. `vercel.json` redirige todas las rutas a `index.html`, porque en una SPA las rutas las resuelve React Router en el navegador.
 
