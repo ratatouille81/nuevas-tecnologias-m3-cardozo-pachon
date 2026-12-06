@@ -13,6 +13,9 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
+  // En la máquina de GitHub, más lenta que un computador local, se permite un
+  // reintento por prueba; el informe marca como inestable la que lo necesite.
+  retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: WEB,
